@@ -154,6 +154,8 @@ The admin runbook, replacing hand-written SQL. Commands run in the container's t
 | Final results | `./app game:settings --voting=closed`, then `./app countries:update <code> --final-points=<points>` for each finalist. Final scores appear on the leaderboard once every finalist has points. |
 | Check at any time | `./app game:show`, `./app countries:list` |
 
+For the dry run on the temporary domain **(manual)**, before any real player signs up: `./app migrate:fresh --seed --force` loads the development data (2026 entries, players `anna`, `ben`, `carla`, `dovydas`), then walk the table with year 2026. Afterwards, `./app migrate:fresh --force` (no `--seed`) puts the database back to the production starting point: 2027, voting closed, no countries. Both drop every table, so never run them once players exist.
+
 `--ends-in=2h` works instead of `--ends-at` when it's easier. Times are stored and compared in UTC; `--ends-at` takes any offset (`2027-05-12T22:00:00+03:00` and `2027-05-12T19:00:00Z` are the same deadline). Lithuanian time is UTC+3 in May.
 
 The entries migration, generated with `go run . make:migration insert_countries_2027` (which also adds it to `database/migrations/migrations.go`), follows `insert_game_settings_row`: plain rows with `InsertOrIgnore`, so a re-run never overwrites live data. Never edit it once merged; fix a mistake with `countries:update` or a new migration.
