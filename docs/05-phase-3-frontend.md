@@ -12,7 +12,7 @@
 > - **Join page.** A member opening an invite again sees "You're already in …" with a "Go to group" button.
 > - **Fonts.** Poppins weights 300, 400, 500 and 700 (the ones the theme uses) from `@fontsource/poppins`; `modern-normalize` and the fonts are imported in `resources/css/app.css`. The page title is "Vote For The Winners" and the favicon is the old client's.
 > - **Analytics.** Sends one page view at start and one per `navigate` event that changes the URL (polls and `replace` visits don't). Checked with a fake host: login, voting, groups and leaderboard each produced one `$pageview` (dropped by PostHog's bot filter in headless Chromium, as expected).
-> - **Tooling.** `vp test` exists in Vite Plus 1.8 (Vitest 5.1); tests import from `vite-plus/test`. `npm test` runs it, and CI runs it in the frontend job. 25 tests: `orderCountries`, `calculateRemainingTime`, the intersection-observer threshold helpers and `describeError`.
+> - **Tooling.** `vp test` exists in Vite Plus 1.8 (Vitest 5.1); tests import from `vite-plus/test`. `npm test` runs it, and CI runs it in the frontend job. In test mode `vite.config.ts` leaves out `laravel-vite-plugin` (it refuses to start a dev server when `CI` is set) and the Inertia plugin, and declares the `@` alias itself. 25 tests: `orderCountries`, `calculateRemainingTime`, the intersection-observer threshold helpers and `describeError`.
 > - `AGENTS.md` no longer calls the frontend Tailwind; the starter's `inertia-frontend` skill still mentions Tailwind and was left as shipped.
 
 Goal: the client's pages, look and behaviour, rebuilt as Inertia pages fed by the Phase 2 handlers. The visual design (MUI theme, gradients, bottom navigation, drawers, flags) stays; the data layer is replaced.
