@@ -1,5 +1,20 @@
 # Phase 2: backend
 
+> **Built as** one pull request (stacked on Phase 1) rather than eight, with every slice below and its tests. Feature tests cover each page's Inertia component and props, every rule, and every item in [Known bugs and gaps](01-current-system.md#known-bugs-and-gaps) that the port fixes. The pages are placeholder components until Phase 3. The ten proposals in the [docs README](README.md) were accepted as written. The open questions keep their default behaviour.
+>
+> Where the build differs from the plan below (the plan's text has been corrected where the framework proved it wrong):
+> - `IsFinalScored(now, finalists)` takes the time, because "voting is closed" includes a passed deadline.
+> - `voting_ends_at` and the other timestamps are `timestamp without time zone`, which is what the schema builder's `Timestamp` makes. The app stores UTC.
+> - The prediction upsert updates only the current stage's column, so placing a finalist keeps its semi pick.
+> - `groups.Destroy` checks `ViewGroup` first, so a non-member gets `404` and another member gets `403`.
+> - `Groups/Show` sends `isOwner` and `inviteUrl` together; `inviteUrl` is `null` for everyone but the owner.
+> - The group-name uniqueness rule is `model.Unique[models.Group]().Where("owner_id", user.ID)`.
+> - The `Group` factory attaches its owner as the first member, as the app does.
+> - The development seeder also sets the settings row to 2026, semi 1, with voting open, so the seeded game is playable.
+> - The starter's example broadcast channel (`routes/channels.go`, which authorized everyone) was removed with the other examples. The starter's `/storage` routes and the `status` shared prop stay.
+> - Laravel Go v0.3.0 has no `migrate:rollback`. Migrations only run forward, so a bad migration is fixed with a new one.
+> - The framework's `authentication.md` (login throttling example) shows `_, _ = rate.Hit(...)`, but `rate.Hit` returns only an `error`; `rate-limiting.md` has it right.
+
 Goal: every rule from [Current system](01-current-system.md) implemented in Go, with the server-side fixes from [Target architecture](02-target-architecture.md), covered by tests. Pages may render placeholder components until Phase 3; feature tests assert Inertia components and props, so the backend can be finished and verified first.
 
 Work in vertical slices, one pull request each, in this order. Each slice keeps CI green and deploys to the temporary domain.
@@ -80,7 +95,7 @@ Guides: `authentication.md`, `validation.md`, `hashing.md`, `rate-limiting.md`, 
 
 Guides: `models.md`, `console.md`, `time.md`.
 
-1. **`models/game_setting.go`.** Holds `CurrentGameSetting(ctx)`, `IsVotingOpen(now)` and `IsFinalScored(finalists)`, as described in [Game rules](02-target-architecture.md#game-rules).
+1. **`models/game_setting.go`.** Holds `CurrentGameSetting(ctx)`, `IsVotingOpen(now)` and `IsFinalScored(now, finalists)`, as described in [Game rules](02-target-architecture.md#game-rules).
 2. **Country queries** used by more than one handler or action, as functions in `models/country.go`:
    - `CountriesForStage(ctx, year, stage)`. For a semi, that semi's countries ordered by `semi_order`. For the final, `is_in_final` countries ordered by `final_order`, then name for countries without an order yet.
    - `Finalists(ctx, year)`.
@@ -118,7 +133,7 @@ Guides: `inertia.md`, `validation.md#adding-rules-from-the-request`, `models.md#
    - returns `404` for a country outside the settings' year;
    - applies the stage's rules from [Game rules](02-target-architecture.md#game-rules). The 10-pick limit and the "place taken" check are `rule.Func` rules that query the user's other predictions.
 
-   The handler upserts on `(user_id, country_id)` (`model.Upsert` with update columns `picked_for_final` and `final_place`) and returns `web.Back()`. A unique-violation from the partial index (a race between two tabs) is mapped to the same "place taken" validation error.
+   The handler upserts on `(user_id, country_id)` (`model.Upsert` updating only the stage's column: `picked_for_final` in a semi, `final_place` in the final) and returns `web.Back()`. A unique-violation from the partial index (a race between two tabs) is mapped to the same "place taken" validation error.
 
 **Tests** (`tests/feature/predictions_test.go`, using `client.Travel` and `client.TravelTo` from `testing.md#time-travel`):
 
@@ -159,13 +174,13 @@ Guides: `routing.md#resource-routes`, `authorization.md`, `urls.md#signed-urls`,
 1. **Abilities.** `ViewGroup`, `DeleteGroup` and `InviteToGroup` in `models/group.go`. `ViewGroup` denies with `auth.DenyAsNotFound()` (a `404`).
 2. **`handlers/groups`:**
    - **`Index`** renders `Groups/Index` with `groups: [{id, name, memberCount, members: [username]}]`, ordered by name, members eager-loaded.
-   - **`Store`** validates the name: `rule.Required`, `rule.Max(20)`, and `rule.Unique("groups", "name")` filtered to the user's `owner_id` (`validation.md#filtering-rows`). In one `db.Transaction` it creates the group and attaches the owner as a member. It flashes `toast: "Group created."` and redirects to `groups.show`.
+   - **`Store`** validates the name: `rule.Required`, `rule.Max(20)`, and `model.Unique[models.Group]().Where("owner_id", user.ID)` (`validation.md#filtering-rows`). In one `db.Transaction` it creates the group and attaches the owner as a member. It flashes `toast: "Group created."` and redirects to `groups.show`.
    - **`Show`** authorizes `ViewGroup` and renders `Groups/Show` with:
      - `group: {id, name}`;
      - `members: [username]`;
      - `isOwner`;
      - `inviteUrl` (owner only, `urls.TemporarySignedRoute(r, "groups.join", 7*24*time.Hour, "group", group.ID)`).
-   - **`Destroy`** authorizes `DeleteGroup` (`403` for others), deletes the group, flashes `toast: "Group "<name>" deleted."` and redirects to `groups.index`.
+   - **`Destroy`** authorizes `ViewGroup` (`404` for non-members), then `DeleteGroup` (`403` for other members), deletes the group, flashes `toast: "Group "<name>" deleted."` and redirects to `groups.index`.
 3. **`handlers/memberships`:**
    - **`Create`** renders `Groups/Join` with `group: {id, name}` and `isMember`.
    - **`Store`** runs `db.Table("group_user").InsertOrIgnore(...)`, flashes `toast: "You've joined the group."` and redirects to `groups.show`.
@@ -215,7 +230,7 @@ Production runs migrations only (proposal 9), so rows the app needs to start bel
 ## 8. Cleanup
 
 - Remove the welcome page, its handler, test and artwork, and `routes/api.go`'s version route.
-- Remove the starter's example event and listener if nothing uses them.
+- Remove the starter's example event and listener if nothing uses them, and its example broadcast channel (which authorized every user).
 - `go vet ./...` and `go test ./...` are green; `laravel route:list` matches the table in [Routes](02-target-architecture.md#routes).
 
 ## Acceptance criteria
