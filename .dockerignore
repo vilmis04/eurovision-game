@@ -1,0 +1,9 @@
+.git
+.env
+node_modules
+public/build
+public/hot
+storage/logs/*
+storage/framework/air*
+bootstrap/ssr
+docs
