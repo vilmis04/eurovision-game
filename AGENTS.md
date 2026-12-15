@@ -1,6 +1,6 @@
 # Laravel for Go Application
 
-This is a full-stack Laravel for Go application with an Inertia + React + TypeScript + Tailwind frontend.
+This is a full-stack Laravel for Go application with an Inertia + React + TypeScript frontend styled with MUI and Emotion (the starter's Tailwind was removed; see `docs/05-phase-3-frontend.md`).
 
 ## Project Layout
 

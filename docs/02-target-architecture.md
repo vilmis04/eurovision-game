@@ -221,7 +221,7 @@ Predictions need no policy: a user only ever writes their own row, keyed by the 
 
 `predictions.Update` enforces, in this order (each failure is a validation error on the field unless noted):
 
-1. Voting is open (`403 "Voting is closed."` otherwise).
+1. Voting is open (a `"Voting is closed."` validation error on the stage's field otherwise, so the voting page keeps its place and rolls the vote back).
 2. The country is in the settings' year (`404` otherwise).
 3. **Semi stage:** the country's `stage` equals the current stage. Body `{pickedForFinal: bool}`. Picking a new country fails when the user already has 10 picks in this year and stage.
 4. **Final stage:** the country `is_in_final`. Body `{finalPlace: int|null}`. `null` clears the place; otherwise it must be between 1 and the number of finalists, and not held by another of the user's predictions this year.

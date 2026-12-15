@@ -11,18 +11,25 @@
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
         "check": "vp check",
-        "check:fix": "vp check --fix"
+        "check:fix": "vp check --fix",
+        "test": "vp test"
     },
     "dependencies": {
+        "@emotion/react": "^11.14.0",
+        "@emotion/styled": "^11.14.1",
+        "@fontsource/poppins": "^5.3.1",
         "@inertiajs/react": "^3.8.0",
         "@inertiajs/vite": "^3.8.0",
-        "@tailwindcss/vite": "^4.3.3",
+        "@mui/icons-material": "^5.18.0",
+        "@mui/material": "^5.18.0",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.1.1",
+        "dayjs": "^1.11.23",
+        "modern-normalize": "^3.0.1",
+        "posthog-js": "^1.460.0",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
-        "tailwindcss": "^4.3.3",
         "typescript": "^5.9.3",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },

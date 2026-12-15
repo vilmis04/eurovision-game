@@ -1,21 +1,25 @@
-interface Props {
-    error: {
-        status: number;
-        message: string;
-    };
+import { Button } from '@mui/material';
+import { useMemo } from 'react';
+import { Gradient } from '@/components/Background/Background.types';
+import { MessageScreen } from '@/components/MessageScreen/MessageScreen';
+import { messageScreenButtonStyle } from '@/components/MessageScreen/MessageScreen.styles';
+import { describeError } from '@/features/error/describeError';
+import { routes } from '@/routes';
+import type { ErrorPageProps } from '@/types/error.types';
+
+export default function ErrorPage({ error }: ErrorPageProps) {
+    const { title, message, canRetry } = useMemo(() => describeError(error), [error]);
+    const action = canRetry ? (
+        <Button variant="contained" onClick={() => window.location.reload()} sx={messageScreenButtonStyle}>
+            Refresh
+        </Button>
+    ) : (
+        <Button variant="contained" href={routes.voting} sx={messageScreenButtonStyle}>
+            Back to voting
+        </Button>
+    );
+
+    return <MessageScreen title={title} message={message} action={action} />;
 }
 
-export default function Error({ error }: Props) {
-    return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
-            </div>
-        </>
-    );
-}
+ErrorPage.layout = { gradient: Gradient.SOLID_1 };

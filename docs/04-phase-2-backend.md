@@ -129,7 +129,7 @@ Guides: `inertia.md`, `validation.md#adding-rules-from-the-request`, `models.md#
    - `orderBy`: the validated `?orderBy=` value (`performance`, `voting` or `alphabetical`; default `performance`).
 2. **`handlers/predictions.Update`** for `PUT /countries/{country}/prediction`. Form `UpdatePrediction{PickedForFinal *bool; FinalPlace *int}` with `Rules(r)` that:
    - loads the country (`model.FromRoute`) and the settings;
-   - returns `403 "Voting is closed."` when voting isn't open;
+   - returns a `"Voting is closed."` validation error on `pickedForFinal` (semis) or `finalPlace` (final) when voting isn't open (changed from `403` in Phase 3, see its "Built as" note);
    - returns `404` for a country outside the settings' year;
    - applies the stage's rules from [Game rules](02-target-architecture.md#game-rules). The 10-pick limit and the "place taken" check are `rule.Func` rules that query the user's other predictions.
 
@@ -144,8 +144,8 @@ Guides: `inertia.md`, `validation.md#adding-rules-from-the-request`, `models.md#
   - a pick for a country of another semi is rejected;
   - a pick for a country of another year is a `404`.
 - **Voting window:**
-  - with voting inactive, every update is `403`;
-  - with `voting_ends_at` in the past, every update is `403`, even while `is_voting_active` is true.
+  - with voting inactive, every update fails validation with "Voting is closed.";
+  - with `voting_ends_at` in the past, every update fails the same way, even while `is_voting_active` is true.
 - **Final places:**
   - a place is saved, and `null` clears it;
   - a place on a non-finalist is rejected;
