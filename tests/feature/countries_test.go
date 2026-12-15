@@ -1,8 +1,13 @@
 package feature_test
 
 import (
+	"os"
 	"slices"
 	"testing"
+
+	"go.laravel.com/config"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 
 	"app/database/factories"
 	"app/models"
@@ -45,6 +50,31 @@ func TestCountriesForStageReturnsTheStagesEntriesInRunningOrder(t *testing.T) {
 		}
 		if !slices.Equal(names, testCase.want) {
 			t.Errorf("%s: want %v, got %v", testCase.stage, testCase.want, names)
+		}
+	}
+}
+
+// Production gets its entries only from migrations (insert_countries_<year>), so a new season's migration fails here
+// until each entry's flag is in public/flags. The development seeder's entries are checked too.
+func TestEveryCountryTheAppShipsHasAFlag(t *testing.T) {
+	client := tests.New(t)
+	assertEveryCountryHasAFlag(t, client)
+
+	client.Seed("development")
+	assertEveryCountryHasAFlag(t, client)
+}
+
+func assertEveryCountryHasAFlag(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+
+	countries, err := model.Query[models.Country]().Get(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := config.From(client.Context()).App
+	for _, country := range countries {
+		if _, err := os.Stat(app.PublicPath("flags", country.Code+".svg")); err != nil {
+			t.Errorf("%s (%d) has no flag at public/flags/%s.svg", country.Name, country.Year, country.Code)
 		}
 	}
 }
