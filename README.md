@@ -11,11 +11,36 @@ cp .env.example .env
 npm install
 go run . key:generate
 docker compose up -d db
-go run . migrate
+go run . migrate:fresh --seed
 npm run dev
 ```
 
 `npm run dev` starts the Go server (under `air`), a queue worker and Vite. Open http://localhost:8000.
+
+`migrate:fresh --seed` drops every table, migrates and runs the `development` seeder: the 2026 entries (15 in semi 1, 14 in semi 2, 5 automatic finalists), semi 1 open for voting, players `anna`, `ben`, `carla` and `dovydas` (password `password`), two groups and some picks. Use plain `go run . migrate` to keep your data. Seeders never run in production; there, migrations insert the settings row (2027, voting closed) and each season's entries.
+
+## Run the game
+
+There's no admin UI. Change the game with console commands: `go run . <command>` locally, `./app <command>` in the Coolify container terminal. Each prints the resulting row.
+
+| Command | Does |
+|---|---|
+| `game:show` | Prints the settings and the current stage's countries. |
+| `game:settings [--year=2027] [--stage=semi1\|semi2\|final] [--voting=open\|closed] [--ends-at=<RFC 3339>\|--ends-in=30m\|--no-deadline]` | Updates the settings. Options left out keep their values. |
+| `countries:list [--year=2027]` | Lists a season's entries (default: the current season). |
+| `countries:update <code> [--year=2027] [--in-final=true\|false] [--final-order=N] [--final-points=N]` | Updates one entry after a show. |
+
+A season, for example:
+
+```bash
+./app game:settings --year=2027 --stage=semi1 --voting=open --ends-at=2027-05-12T19:00:00+02:00
+./app countries:update se --in-final=true             # after each semi, for each qualifier
+./app game:settings --stage=final --voting=open --ends-at=2027-05-16T21:00:00+02:00
+./app countries:update se --final-order=3             # once the running order is drawn
+./app countries:update se --final-points=340          # after the final, for every finalist
+```
+
+The leaderboard adds final points once final voting is closed and every finalist has its points. New seasons' entries arrive as a migration (`insert_countries_<year>`), never by editing a merged one.
 
 ## Checks
 
@@ -25,7 +50,7 @@ npm run types:check && npm run check && npm run build
 docker build -t eurovision-game .
 ```
 
-`go test ./...` needs the compose Postgres running: tests create `eurovision_test_1`, `eurovision_test_2`… next to the `eurovision` database.
+`go test ./...` needs the compose Postgres running: tests create `eurovision_test_1`, `eurovision_test_2`… next to the `eurovision` database. If `public/build` holds an older build, run `npm run build` first: rendering a page that's missing from the Vite manifest fails the page tests.
 
 ## Deploy
 

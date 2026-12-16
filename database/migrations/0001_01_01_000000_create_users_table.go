@@ -3,17 +3,23 @@ package migrations
 import (
 	"context"
 
+	"go.laravel.com/db"
 	"go.laravel.com/schema"
 )
 
 func createUsersTable(ctx context.Context) error {
-	return schema.Create(ctx, "users", func(table *schema.Blueprint) {
+	err := schema.Create(ctx, "users", func(table *schema.Blueprint) {
 		table.ID()
-		table.String("name")
-		table.String("email").Unique()
-		table.Timestamp("email_verified_at").Nullable()
+		table.String("username").Length(32)
 		table.String("password")
 		table.RememberToken()
 		table.Timestamps()
 	})
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Exec(ctx, "CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique ON users (lower(username))")
+
+	return err
 }

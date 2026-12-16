@@ -68,7 +68,7 @@ users
 
 game_settings                                               -- exactly one row, id = 1
   id, year int, stage enum(semi1, semi2, final), is_voting_active bool,
-  voting_ends_at timestamptz null, created_at, updated_at
+  voting_ends_at timestamp null, created_at, updated_at
   CHECK (id = 1)
 
 countries
@@ -97,6 +97,7 @@ Plus the starter's framework tables: `sessions`, `cache` and `cache_locks`, and 
 Notes:
 - **Names.** `stage` replaces `gameType`, `final_points` replaces `country.score`, and `predictions` replaces the `score` table. The old names collided: `score` meant a prediction in one table and a result in another.
 - **Constraints the schema builder can't express.** `lower(username)` and the partial unique index on `final_place` are written with `db.Exec(ctx, "CREATE UNIQUE INDEX ...")` inside the migration. The partial index is the database's backstop for "one country per place"; the handler checks it first so the user gets a readable error.
+- **Timestamps.** The schema builder's `Timestamp` is Postgres `timestamp(6) without time zone`; the app reads and writes UTC, so `voting_ends_at` holds a UTC time.
 - **Why `predictions.year` exists.** It duplicates `countries.year` so that index can be written; the handler copies it from the country.
 - **Integer `final_points`.** This is integer points in the final, `NULL` until results are entered.
 
@@ -216,7 +217,7 @@ Predictions need no policy: a user only ever writes their own row, keyed by the 
 
 - `CurrentGameSetting(ctx)` loads row 1.
 - `(GameSetting) IsVotingOpen(now time.Time) bool` returns `is_voting_active && (voting_ends_at == nil || now.Before(*voting_ends_at))`. The deadline is enforced by the check itself, so no scheduled job is needed to close voting. Read `now` with `date.Now(r)` so tests can move the clock (`time.md`).
-- `(GameSetting) IsFinalScored(finalists []Country) bool` returns true when the stage is `final`, voting is closed, and every finalist has `final_points`. This fixes gap 11 in [Current system](01-current-system.md#known-bugs-and-gaps).
+- `(GameSetting) IsFinalScored(now time.Time, finalists []Country) bool` returns true when the stage is `final`, voting is closed at `now` (`!IsVotingOpen(now)`, so a passed deadline closes it too), and every finalist has `final_points`. This fixes gap 11 in [Current system](01-current-system.md#known-bugs-and-gaps).
 
 `predictions.Update` enforces, in this order (each failure is a validation error on the field unless noted):
 
@@ -224,7 +225,7 @@ Predictions need no policy: a user only ever writes their own row, keyed by the 
 2. The country is in the settings' year (`404` otherwise).
 3. **Semi stage:** the country's `stage` equals the current stage. Body `{pickedForFinal: bool}`. Picking a new country fails when the user already has 10 picks in this year and stage.
 4. **Final stage:** the country `is_in_final`. Body `{finalPlace: int|null}`. `null` clears the place; otherwise it must be between 1 and the number of finalists, and not held by another of the user's predictions this year.
-5. Upsert the row on `(user_id, country_id)` with `year` copied from the country.
+5. Upsert the row on `(user_id, country_id)` with `year` copied from the country. The upsert updates only the current stage's column (`picked_for_final` in a semi, `final_place` in the final), so placing a finalist keeps the semi pick that scores it.
 
 Build the rules from the request (`validation.md#adding-rules-from-the-request`): the `Rules(r)` method loads the country and the settings and returns stage-specific rules.
 
@@ -274,7 +275,7 @@ func Total(finalists []Finalist, picks []Pick, isFinalScored bool) int
 ## Group invites
 
 - **Link.** `groups.Show` renders `inviteUrl` for the owner with `urls.TemporarySignedRoute(r, "groups.join", 7*24*time.Hour, "group", group.ID)` (`urls.md#signed-urls`).
-- **Join page.** `GET /groups/{group}/join` runs `auth.Authenticate` first. A guest is sent to `login`, and the signed URL is stored as the intended URL, so login or sign-up returns there. `middleware.ValidateSignature` then answers `403` for a tampered or expired link. The page shows the group's name and a Join button.
+- **Join page.** `GET /groups/{group}/join` runs `auth.Authenticate` first. A guest is sent to `login`, and the signed URL is stored as the intended URL, so login or sign-up returns there. `middleware.ValidateSignature` then answers `403` for a tampered (`"Invalid signature."`) or expired (`"This link has expired."`) link. The page shows the group's name and a Join button.
 - **Join.** The button posts to the same signed URL, query string included. `memberships.Store` inserts into `group_user` with `InsertOrIgnore`, so joining twice is harmless. It then flashes "You've joined the group." and redirects to `groups.show`.
 - **Revoking links.** Rotating `APP_KEY` invalidates outstanding links, as rotating `INVITE_SECRET` does today. It also logs everyone out, so it isn't a per-group revoke. Per-group revocation is not in scope.
 

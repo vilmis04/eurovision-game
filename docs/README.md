@@ -27,9 +27,9 @@ Read them in order. Each phase document ends with its acceptance criteria.
 - **No data migration.** Production starts from an empty database; only migrations run. Old users, groups and predictions are not carried over, so everyone signs up again.
 - **One deployable.** One Laravel Go binary serves pages, assets and the health check. The auth proxy, the internal token and the separate nginx client disappear.
 
-## Decisions proposed in these documents
+## Decisions accepted before Phase 2
 
-Each is explained where it is made. Confirm or change them before Phase 2.
+All ten proposals were accepted as written when Phase 2 started. Each is explained where it is made.
 
 | # | Proposal | Where |
 |---|---|---|
@@ -45,6 +45,8 @@ Each is explained where it is made. Confirm or change them before Phase 2.
 | 10 | Adopt the starter's frontend tooling (`vp check` for lint and format) instead of porting the client's ESLint setup. | [Phase 3](05-phase-3-frontend.md#tooling) |
 
 ## Open questions
+
+Phase 2 keeps the default behaviour for each: no leaving groups or removing members, the full final ranking (unplaced countries score nothing), and PostHog stays optional (a Phase 3 concern).
 
 - Should a user be able to leave a group, or an owner remove a member? Neither exists today, so the plan leaves them out.
 - Should the final's prediction scale stay "pick a place 1 to N for every finalist", or allow a partial ranking? The plan keeps today's behaviour, where unplaced countries score nothing.
