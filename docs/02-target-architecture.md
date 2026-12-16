@@ -19,7 +19,7 @@ browser ──▶ Coolify (Traefik, HTTPS) ──▶ app container (Laravel Go b
 | `ADMIN_USERS` and the admin HTTP endpoints | Console commands (see [Administration](#administration)) |
 | goose and SQL migration files | Laravel Go migrations (`migrations.md`) |
 | The JSON API, Redux Toolkit Query, react-router, `<Auth>` | Inertia props, links and forms |
-| nginx and its security headers | The binary serves `public/` (see [Phase 4](06-phase-4-launch.md#security-headers)) |
+| nginx, its security headers, cache rules and gzip | The binary serves `public/` with the `headers` middleware's security and cache headers; Traefik compresses (see [Phase 4](06-phase-4-launch.md#production-hardening)) |
 | In-memory rate limits | `middleware.Throttle` and `rate.Hit` on the shared cache (`rate-limiting.md`) |
 
 ## Project layout
@@ -28,6 +28,8 @@ The Laravel Go starter (`laravel new --go`) provides the skeleton; this lists wh
 
 ```
 bootstrap/app.go            options: middleware, Inertia shared props, proxies, password rule
+headers/                    global middleware: security headers and CSP, Cache-Control
+services/services.go        settings read from the environment (analytics host for the CSP, CSP_ENFORCE)
 routes/web.go               every page and action (routes/api.go stays empty)
 handlers/
   sessions/                 login page, login, logout              Create, Store, Destroy
@@ -309,6 +311,8 @@ New seasons' entries arrive as migrations (see [Phase 2](04-phase-2-backend.md#s
 | `CACHE_STORE` | `database` | Throttles share it. |
 | `QUEUE_CONNECTION` | `database` | Unused for now. |
 | `LOG_CHANNEL` | `stderr` | Coolify collects container logs. |
-| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` | optional | Build-time variables, as today. |
+| `LOG_LEVEL` | `info` | Laravel Go logs each request at `debug` outside `local`, so `info` shows errors and command output but no request lines. Set `debug` for a while to see them. |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` | optional | Build-time variables, as today. The Dockerfile copies them into the runtime image, where the Content Security Policy reads them. |
+| `CSP_ENFORCE` | `false`, then `true` | `false` sends the policy as `Content-Security-Policy-Report-Only`; `true` enforces it ([Phase 4](06-phase-4-launch.md#security-headers)). |
 
 Trusted proxies: Traefik is the only proxy in front of the container and the container publishes no port. So `m.Proxies = []string{"*"}` in `bootstrap/app.go` gives the visitor's real IP to the throttles (`middleware.md#trusting-proxies`). If a CDN is ever put in front, list the networks of both instead.

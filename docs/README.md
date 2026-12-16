@@ -21,6 +21,10 @@ Read them in order. Each phase document ends with its acceptance criteria.
 5. [Phase 3: frontend](05-phase-3-frontend.md): port the React pages to Inertia.
 6. [Phase 4: launch](06-phase-4-launch.md): production configuration, cutover and retiring the old services.
 
+## Status
+
+Phases 1 to 3 are built, and so is the repository side of Phase 4 (hardening, configuration, runbooks); each phase document starts with a "Built as" note. What's left is the work outside the repository, marked **(manual)** in [Phase 4](06-phase-4-launch.md): the Coolify setup from Phase 1, the domain switch, and retiring the old services.
+
 ## Decisions already made
 
 - **Inertia for the frontend.** The pages receive their data as props from the Go handlers. Redux Toolkit Query, react-router, the login wrapper and the JSON API go away.

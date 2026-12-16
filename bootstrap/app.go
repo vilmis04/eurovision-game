@@ -14,6 +14,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/headers"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -32,6 +33,8 @@ func Options() laravel.Options {
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			// Traefik is the only proxy in front of the container, so its X-Forwarded-For gives the throttles the visitor's IP...
 			m.Proxies = []string{"*"}
+
+			m.Global.Append(headers.Security{}, headers.Caching{})
 
 			m.Web.Append(auth.Session[models.User]{Username: "username"})
 

@@ -269,6 +269,7 @@ Coolify builds from this repository, as the old repositories were deployed. No i
    | `CACHE_STORE` | `database` | |
    | `QUEUE_CONNECTION` | `database` | |
    | `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` | optional | Mark both as build variables. |
+   | `CSP_ENFORCE` | `false` | Added in Phase 4: the Content Security Policy stays report-only until this is `true` ([Phase 4](06-phase-4-launch.md#security-headers)). |
 
    `APP_ENV`, `APP_DEBUG`, `SERVER_HOST`, `SERVER_PORT` and `LOG_CHANNEL` come from the Dockerfile.
 

@@ -40,7 +40,7 @@ A season, for example:
 ./app countries:update se --final-points=340          # after the final, for every finalist
 ```
 
-The leaderboard adds final points once final voting is closed and every finalist has its points. New seasons' entries arrive as a migration (`insert_countries_<year>`), never by editing a merged one.
+The leaderboard adds final points once final voting is closed and every finalist has its points. New seasons' entries arrive as a migration (`insert_countries_<year>`), never by editing a merged one, with a flag in `public/flags/` for each code (`go test ./...` fails without one). The full runbook, with an example migration, is in [Running a season](docs/06-phase-4-launch.md#running-a-season).
 
 ## Checks
 
@@ -62,4 +62,18 @@ Analytics are optional. Set `VITE_POSTHOG_KEY` (and optionally `VITE_POSTHOG_HOS
 
 ## Deploy
 
-Coolify builds the `Dockerfile` from `main`. The container runs `migrate --force` before it serves on port 8000; the health check is `/up`. See [Phase 1](docs/03-phase-1-scaffold-and-deploy.md#5-coolify).
+Coolify builds the `Dockerfile` from `main`. The container runs `migrate --force` before it serves on port 8000; the health check is `/up`. See [Phase 1](docs/03-phase-1-scaffold-and-deploy.md#5-coolify) for the resource setup.
+
+Production configuration (set in Coolify; `APP_ENV=production`, `APP_DEBUG=false`, `SERVER_*` and `LOG_CHANNEL` come from the Dockerfile):
+
+| Variable | Value |
+|---|---|
+| `APP_NAME` | `Vote For The Winners` |
+| `APP_KEY` | production's own (`./app key:generate --show`); rotating it logs everyone out and voids invite links |
+| `APP_URL` | the public HTTPS origin; production answers only this host (and its subdomains) and signs invite links with it |
+| `DATABASE_URL` | the Coolify Postgres URL |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database` |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` | optional, build variables |
+| `CSP_ENFORCE` | `false` (report-only Content Security Policy) until the browser console is clean, then `true` |
+
+The app sends the security headers and `Cache-Control` itself (`headers/`); gzip is Traefik's, switched on in the Coolify application's settings. Hardening, the load check, cutover, rollback and retiring the old services are in [Phase 4](docs/06-phase-4-launch.md).

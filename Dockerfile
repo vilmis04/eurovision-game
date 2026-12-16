@@ -27,7 +27,12 @@ COPY --from=assets /app/public ./public
 COPY --chown=app:app storage ./storage
 COPY --chmod=755 docker-entrypoint.sh ./docker-entrypoint.sh
 USER app
-ENV APP_ENV=production \
+# The server's Content Security Policy allows the PostHog host the bundle was built with.
+ARG VITE_POSTHOG_KEY
+ARG VITE_POSTHOG_HOST
+ENV VITE_POSTHOG_KEY=${VITE_POSTHOG_KEY} \
+    VITE_POSTHOG_HOST=${VITE_POSTHOG_HOST} \
+    APP_ENV=production \
     APP_DEBUG=false \
     SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8000 \
