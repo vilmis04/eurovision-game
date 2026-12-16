@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app .
 
-FROM alpine:3.22 AS runtime
+FROM alpine:3.24 AS runtime
 RUN addgroup -S app && adduser -S -G app -H app
 WORKDIR /app
 COPY --from=binary /out/app ./app
