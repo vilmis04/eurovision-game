@@ -1,5 +1,13 @@
 # Phase 1: scaffold and deploy
 
+> **Built as** the starter from `github.com/laravel/go` at commit `31fc80c` (`go.laravel.com v0.3.0`, Go 1.27, Node 22), cloned without the Laravel CLI, with this document's `compose.yml`, `Dockerfile`, `docker-entrypoint.sh`, `.dockerignore`, CI workflow and `.github/dependabot.yml`. Deviations:
+> - The starter's `LICENSE.md` (MIT, copyright Laravel Holdings) wasn't copied: it licenses the starter, not this game. Its `README.md` lost to this repository's, as `cp -n` intends.
+> - `compose.yml`, the workflow and `dependabot.yml` use 4-space YAML indentation, because `vp check` formats YAML with the starter's `tabWidth: 4`. `vite.config.ts` adds `.claude/**` to `fmt.ignorePatterns` so the shared agent settings keep their own format.
+> - `dependabot.yml` ignores `go.laravel.com`, which is upgraded on purpose (see the risks in the [README](README.md#risks)).
+> - The local `docker run` below adds `--add-host=host.docker.internal:host-gateway`, which Linux needs to reach the host's Postgres.
+>
+> Coolify (section 5) is still to be set up by hand.
+
 Goal: an unmodified Laravel Go starter app, built by a Dockerfile, checked by CI and running on Coolify with Postgres. Nothing game-specific yet. Doing this first proves the pipeline before there's code to debug in it.
 
 ## 1. Create the application
@@ -173,7 +181,7 @@ docker build -t eurovision-game .
 ```
 
 ```bash
-docker run --rm -p 8000:8000 --env-file .env -e DATABASE_URL=postgres://postgres:postgres@host.docker.internal:5432/eurovision?sslmode=disable -e APP_ENV=local eurovision-game
+docker run --rm -p 8000:8000 --add-host=host.docker.internal:host-gateway --env-file .env -e DATABASE_URL=postgres://postgres:postgres@host.docker.internal:5432/eurovision?sslmode=disable -e APP_ENV=local eurovision-game
 ```
 
 ## 4. CI

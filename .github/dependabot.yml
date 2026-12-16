@@ -1,0 +1,21 @@
+version: 2
+updates:
+    - package-ecosystem: gomod
+      directory: /
+      schedule:
+          interval: weekly
+      # go.laravel.com is pinned and upgraded on purpose with the upgrading-laravel-go skill and docs/upgrade.md.
+      ignore:
+          - dependency-name: go.laravel.com
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: weekly
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+    - package-ecosystem: docker
+      directory: /
+      schedule:
+          interval: weekly
