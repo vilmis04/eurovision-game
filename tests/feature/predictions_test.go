@@ -168,15 +168,16 @@ func TestAPredictionForAnotherYearIsNotFound(t *testing.T) {
 	client.AssertDatabaseEmpty("predictions")
 }
 
-func TestUpdatesAreForbiddenWhileVotingIsClosed(t *testing.T) {
+func TestUpdatesAreRejectedWhileVotingIsClosed(t *testing.T) {
 	cases := []struct {
 		window string
 		states []func(*factory.Faker, *models.GameSetting)
 		travel time.Duration
+		field  string
 	}{
-		{"voting inactive", []func(*factory.Faker, *models.GameSetting){factories.VotingClosed}, 0},
-		{"deadline passed while voting is active", []func(*factory.Faker, *models.GameSetting){endingIn(time.Hour)}, time.Hour + time.Second},
-		{"final voting inactive", []func(*factory.Faker, *models.GameSetting){factories.FinalStage, factories.VotingClosed}, 0},
+		{"voting inactive", []func(*factory.Faker, *models.GameSetting){factories.VotingClosed}, 0, "pickedForFinal"},
+		{"deadline passed while voting is active", []func(*factory.Faker, *models.GameSetting){endingIn(time.Hour)}, time.Hour + time.Second, "pickedForFinal"},
+		{"final voting inactive", []func(*factory.Faker, *models.GameSetting){factories.FinalStage, factories.VotingClosed}, 0, "finalPlace"},
 	}
 
 	for _, testCase := range cases {
@@ -188,8 +189,8 @@ func TestUpdatesAreForbiddenWhileVotingIsClosed(t *testing.T) {
 			country := client.Create(factories.Country.State(factories.Finalist))
 			client.Travel(testCase.travel)
 
-			pick(client, &user, country, true).AssertForbidden().AssertSee("Voting is closed.")
-			place(client, &user, country, 1).AssertForbidden()
+			pick(client, &user, country, true).AssertInvalidMessage(testCase.field, "Voting is closed.")
+			place(client, &user, country, 1).AssertInvalidMessage(testCase.field, "Voting is closed.")
 			client.AssertDatabaseEmpty("predictions")
 		})
 	}

@@ -14,7 +14,10 @@ import (
 	"app/models"
 )
 
-const placeTakenMessage = "You've already given this place to another country."
+const (
+	placeTakenMessage   = "You've already given this place to another country."
+	votingClosedMessage = "Voting is closed."
+)
 
 // UpdatePrediction holds a semi-final pick or a final place, whichever the current stage votes on.
 type UpdatePrediction struct {
@@ -37,7 +40,7 @@ func (f *UpdatePrediction) Rules(r *web.Request) (validation.Rules, error) {
 	}
 
 	if !setting.IsVotingOpen(date.Now(r)) {
-		return validation.Rules{}, web.Errorf(http.StatusForbidden, "Voting is closed.")
+		return validation.Rules{}, votingClosedError(setting.Stage)
 	}
 	if country.Year != setting.Year {
 		return validation.Rules{}, &web.Error{Status: http.StatusNotFound}
@@ -105,6 +108,17 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	return web.Back()
+}
+
+// votingClosedError is a validation error on the stage's field rather than a 403, so the voting page stays open,
+// shows the message and rolls the vote back, instead of swapping to the error page.
+func votingClosedError(stage models.Stage) error {
+	field := "finalPlace"
+	if stage.IsSemi() {
+		field = "pickedForFinal"
+	}
+
+	return &web.InputError{Fields: validation.Errors{{Field: field, Messages: []string{votingClosedMessage}}}}
 }
 
 func (f *UpdatePrediction) requireCurrentSemi(_ context.Context, field validation.Field) error {

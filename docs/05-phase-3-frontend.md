@@ -1,5 +1,20 @@
 # Phase 3: frontend
 
+> **Built as** one pull request (stacked on Phase 2), following the order of work below, with the old client (`eurovision-game-client` at `5f07f9b`) as the reference for look and behaviour. Every page was driven end to end in Chromium at 390×844 and 1280×800 against the development seeder (sign up, 10 picks in semi 1, stage switch to semi 2, placing finalists, results, leaderboard, invites in a second browser, error pages, logout). The old client wasn't run for side-by-side screenshots: it needs the retired API. Where the build differs from the plan below (the plan's text has been corrected where the build proved it wrong):
+> - **Votes after voting closes.** Phase 2 answered them with `403 "Voting is closed."`, which made Inertia swap to the Error page and leave the `PUT` URL in the address bar. `predictions.Update` now returns a validation error on the stage's field (`pickedForFinal` or `finalPlace`), like every other rejected vote, so the page shows a toast and rolls the vote back. Docs 02 and 04 were updated, and the feature test now asserts the validation error.
+> - **Votes show at once.** `router.put` uses Inertia's `optimistic` option; the response's partial `predictions` replaces the optimistic value, so a rejected vote is rolled back without a separate reload.
+> - **Links in MUI.** MUI 5's `component` prop doesn't type-check with React 19's types for Inertia's `Link`, so the theme sets `MuiButtonBase`'s `LinkComponent` to a small `NavigationLink`: any MUI button with an `href` (bottom navigation, group rows, back arrow) navigates through Inertia. `theme.ts` is otherwise unchanged.
+> - **Layouts.** `app.tsx` picks the default layout per page (`AuthLayout` for login, sign-up, join and for guests; `AppLayout` otherwise), and pages set only their gradient with Inertia's layout-props object (`VotingPage.layout = { gradient: Gradient.GRADIENT_2 }`). The toast lives in `AppLayout` (`ToastProvider`), fed by server flash through `router.on('flash')` and by the pages' own messages (rejected votes, copied invite link).
+> - **Layout of `resources/js`.** No `types/shared.types.ts`: nothing reads typed shared props (the layout resolver validates `auth.user` itself). Added: `types/error.types.ts`, `features/auth` (form styles and header), `features/error/describeError.ts` (+ test), `components/MessageScreen` (join and error pages), `components/NavigationLink`. `MemberRow` is folded into `MemberList`. Styles stay in `*.styles.ts` files next to their components, as in the old client.
+> - **Forms.** Submit buttons stay disabled until every `required` field has a value (the form's `checkValidity()`), as the old Formik forms did. Login shows the `username` error (wrong credentials, throttle) above the button, where the old client showed it; other fields show their errors underneath. Passwords aren't cleared after an error, as before.
+> - **Error page.** Laravel Go has no `419`: a CSRF failure is a `403` that the framework renders before Inertia runs (see "Expired pages" in the bundled `inertia.md`), so there's no `419` branch. `403`s show the server's message, except the signed-URL middleware's two messages, which become "This invite link is invalid or has expired."
+> - **Topbar.** When voting is closed (inactive or past the deadline) it says "Voting closed" and hides the timer; the old client kept counting down while an admin had closed voting, and said "Voting ended" only after the deadline. The `mm:ss` format still counts hours as minutes (`120:00`), as before.
+> - **Join page.** A member opening an invite again sees "You're already in …" with a "Go to group" button.
+> - **Fonts.** Poppins weights 300, 400, 500 and 700 (the ones the theme uses) from `@fontsource/poppins`; `modern-normalize` and the fonts are imported in `resources/css/app.css`. The page title is "Vote For The Winners" and the favicon is the old client's.
+> - **Analytics.** Sends one page view at start and one per `navigate` event that changes the URL (polls and `replace` visits don't). Checked with a fake host: login, voting, groups and leaderboard each produced one `$pageview` (dropped by PostHog's bot filter in headless Chromium, as expected).
+> - **Tooling.** `vp test` exists in Vite Plus 1.8 (Vitest 5.1); tests import from `vite-plus/test`. `npm test` runs it, and CI runs it in the frontend job. In test mode `vite.config.ts` leaves out `laravel-vite-plugin` (it refuses to start a dev server when `CI` is set) and the Inertia plugin, and declares the `@` alias itself. 25 tests: `orderCountries`, `calculateRemainingTime`, the intersection-observer threshold helpers and `describeError`.
+> - `AGENTS.md` no longer calls the frontend Tailwind; the starter's `inertia-frontend` skill still mentions Tailwind and was left as shipped.
+
 Goal: the client's pages, look and behaviour, rebuilt as Inertia pages fed by the Phase 2 handlers. The visual design (MUI theme, gradients, bottom navigation, drawers, flags) stays; the data layer is replaced.
 
 Guides: `inertia.md`, `vite.md`, and the [Inertia v3 documentation](https://inertiajs.com/docs/v3) for client-side features (layouts, `router`, `<Form>`, `usePoll`).
@@ -95,7 +110,7 @@ pages/
   ```
   The "Top 10" toggle is disabled when `predictions` already holds `limits.semiPicks` picks, as today. The server enforces it too.
 - **Final place.** `FinalVoteDrawer` lists places `1..limits.finalPlaces`, disables places used by other countries, and sends `{ finalPlace }`, with `null` to clear.
-- **Errors.** A rejected vote (deadline passed, limit reached, place taken) arrives as a validation error. Show it in the toast via the `onError` callback, then reload `predictions` so the UI matches the server.
+- **Errors.** A rejected vote (voting closed, deadline passed, limit reached, place taken) arrives as a validation error. Show it in the toast via the `onError` callback; the response's partial `predictions` already puts the UI back in line with the server.
 - **Ordering.** `orderCountries` stays a pure function (ported with its test). The order drawer changes `?orderBy=` with `router.get(url, { orderBy }, { preserveState: true, preserveScroll: true, replace: true, only: ['orderBy'] })`.
 - **Countdown.** `useTimeLeft` and `calculateRemainingTime` stay; the input is `game.votingEndsAt` (ISO string, UTC). When the countdown reaches zero, the page disables voting locally; the server already rejects late votes.
 - **Polling.** `usePoll(15000, { only: ['game'] })`, as today's 15-second settings poll. When `game.stage` changes, reload `countries` and `predictions` too.
@@ -133,10 +148,9 @@ pages/
 
 Replace the starter's `Error.tsx` with one in the game's style. Messages:
 - `403` from the invite middleware: "This invite link is invalid or has expired."
-- `403` "Voting is closed."
+- Other `403`s: the server's message (for example a member deleting someone else's group).
 - `404`
-- `419` (expired page): reload.
-- `500`
+- `500` and other server errors, with a Refresh button.
 
 ## Analytics
 

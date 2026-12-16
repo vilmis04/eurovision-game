@@ -46,11 +46,19 @@ The leaderboard adds final points once final voting is closed and every finalist
 
 ```bash
 test -z "$(gofmt -l .)" && go vet ./... && go test ./...
-npm run types:check && npm run check && npm run build
+npm run types:check && npm run check && npm test && npm run build
 docker build -t eurovision-game .
 ```
 
 `go test ./...` needs the compose Postgres running: tests create `eurovision_test_1`, `eurovision_test_2`… next to the `eurovision` database. If `public/build` holds an older build, run `npm run build` first: rendering a page that's missing from the Vite manifest fails the page tests.
+
+`npm test` runs the frontend unit tests with `vp test` (Vitest, bundled with Vite Plus); test files sit next to the code as `*.test.ts` and import from `vite-plus/test`.
+
+## Frontend
+
+The pages live in `resources/js/pages` (one per Inertia component the handlers render); their building blocks are in `components/`, `features/<area>/` and `layouts/`. Styling is MUI 5 + Emotion with the game's theme in `resources/js/theme.ts`; there's no Tailwind. Flags are served from `public/flags/<code>.svg`, so a new country needs its flag there.
+
+Analytics are optional. Set `VITE_POSTHOG_KEY` (and optionally `VITE_POSTHOG_HOST`, default `https://eu.i.posthog.com`) when building; without a key, PostHog is never loaded. In Coolify, mark both as build variables: Vite compiles them into the bundle.
 
 ## Deploy
 
