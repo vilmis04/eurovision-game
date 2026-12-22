@@ -66,7 +66,7 @@ Add `compose.yml` with only Postgres, as the old service did:
 ```yaml
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -74,10 +74,10 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
 
 volumes:
-  db-data:
+  postgres-data:
 ```
 
 In `.env` and `.env.example`, set `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/eurovision?sslmode=disable`. Feature tests create `eurovision_test_1`, `eurovision_test_2`… next to it, so the user needs `CREATEDB`; the compose superuser has it.
@@ -201,7 +201,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -253,7 +253,7 @@ Tests don't need a Vite build: without one, the `vite` helper writes a comment a
 
 Coolify builds from this repository, as the old repositories were deployed. No image is pushed by hand.
 
-1. **Database.** Create a Postgres resource in the project. Note its internal URL. Keep the old databases running until Phase 4.
+1. **Database.** Create a Postgres **18** resource in the project (image `postgres:18-alpine`, as in `compose.yml` and CI). Check that its persistent storage is mounted at `/var/lib/postgresql`: from 18 on, the image no longer keeps its data in `/var/lib/postgresql/data`, and a volume mounted there won't hold the database. Note its internal URL. Keep the old databases running until Phase 4.
 2. **Application.** Create an application from this GitHub repository with the **Dockerfile** build pack and branch `main`. Port **8000**.
 3. **Domain.** Use a temporary domain for now (for example `https://new.<domain>`). The real domain moves over in Phase 4.
 4. **Health check.** Path `/up`, port `8000`.
