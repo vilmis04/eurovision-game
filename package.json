@@ -30,7 +30,7 @@
         "posthog-js": "^1.460.0",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
-        "typescript": "^7.0.2",
+        "typescript": "^7.1.2",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },
     "devDependencies": {
